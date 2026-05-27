@@ -1,0 +1,37 @@
+# API framework
+fastapi
+uvicorn[standar]
+
+# Settings and validation
+pydantic
+pydantic-Settings
+
+# Database
+sqlalchemy
+pyscopg2-binary
+alembic
+
+# Search engines
+opensearch-py 
+qdrant-client
+
+# Embeddings and reranking
+sentence-transformers
+torch
+
+# File parsing
+pypdf
+python-docx
+beautifulsoup4
+
+#Auth and Security
+python-jose[cryptography]
+passlib[bcrypt]
+
+# Observability
+structlog
+prometheus-client 
+
+# Utilities
+python-multipart
+numpy

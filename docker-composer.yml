@@ -1,0 +1,66 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: rag_postgres
+    environment:
+      POSTGRES_USER: rag_user
+      POSTGRES_PASSWORD: rag_password
+      POSTGRES_DB: rag_db
+    ports:
+      - "5432:5432"
+    volumes:
+      # Persist PostgreSQL data between container restarts.
+      - postgres_data:/var/lib/postgresql/data
+
+  opensearch:
+    image: opensearchproject/opensearch:latest
+    container_name: rag_opensearch
+    environment:
+      # Single-node mode is acceptable for local development only.
+      discovery.type: single-node
+
+      # Disable the security plugin for local development.
+      # In production, enable TLS, authentication, and fine-grained access control.
+      DISABLE_SECURITY_PLUGIN: "true"
+
+      # Keep memory low for local machines.
+      OPENSEARCH_JAVA_OPTS: "-Xms512m -Xmx512m"
+    ports:
+      - "9200:9200"
+    volumes:
+      # Persist OpenSearch indexes.
+      - opensearch_data:/usr/share/opensearch/data
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: rag_qdrant
+    ports:
+      - "6333:6333"
+    volumes:
+      # Persist Qdrant vector collections.
+      - qdrant_data:/qdrant/storage
+
+  api:
+    build: .
+    container_name: rag_api
+    depends_on:
+      - postgres
+      - opensearch
+      - qdrant
+    environment:
+      DATABASE_URL: postgresql://rag_user:rag_password@postgres:5432/rag_db
+      OPENSEARCH_URL: http://opensearch:9200
+      QDRANT_URL: http://qdrant:6333
+      JWT_SECRET_KEY: change-this-secret-in-production
+      EMBEDDING_MODEL_NAME: sentence-transformers/all-MiniLM-L6-v2
+      RERANKER_MODEL_NAME: cross-encoder/ms-marco-MiniLM-L-6-v2
+    ports:
+      - "8000:8000"
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+volumes:
+  postgres_data:
+  opensearch_data:
+  qdrant_data:
